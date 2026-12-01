@@ -36,7 +36,10 @@ def seed():
         ))
     db.session.commit()
 
-    # Demo history so the calendar/reports aren't empty: mark most past tasks done.
+    # Demo history (fake past days) only for local SQLite, so screenshots/charts aren't empty.
+    # A real database (Postgres in production) starts clean: reports show only real work.
+    if not db.engine.url.drivername.startswith("sqlite"):
+        return
     from routes import ensure_logs
     for back in range(7, 0, -1):
         for i, (_, log) in enumerate(ensure_logs(date.today() - timedelta(days=back))):

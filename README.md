@@ -110,9 +110,10 @@ No code changes are needed: tables are created automatically.
      - `TZ`: your timezone, e.g. `Asia/Kolkata` (otherwise "missed" is judged in UTC)
 4. Deploy.
 
-> ⚠️ Render's free disk is wiped on every deploy/restart, so SQLite data won't last there.
-> For real use, create a Render PostgreSQL database, add `psycopg2-binary` to `requirements.txt`
-> and set `DATABASE_URL` to its *Internal Database URL* (it must start with `postgresql://`).
+> 💾 **Data storage:** `render.yaml` also creates a free Render **PostgreSQL** database and passes it to
+> the app as `DATABASE_URL`, so tasks and notes survive restarts and redeploys.
+> Render's *free* Postgres expires after 30 days. Before then, upgrade it or point `DATABASE_URL`
+> at another Postgres (e.g. Neon's free tier). No code changes are needed.
 
 ## Interview talking points
 

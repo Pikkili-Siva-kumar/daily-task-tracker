@@ -1,13 +1,25 @@
-# Render Blueprint: lets Render set up the web service from this file in one click.
+# Render Blueprint: Render creates/updates the web service AND its Postgres database from this file.
 services:
   - type: web
     name: daily-task-tracker
     runtime: python
     plan: free
     buildCommand: pip install -r requirements.txt
-    startCommand: gunicorn app:app
+    # one worker so table creation / seeding never runs twice at the same moment
+    startCommand: gunicorn app:app --workers 1 --threads 4
     envVars:
       - key: SECRET_KEY
         generateValue: true
       - key: TZ
         value: Asia/Kolkata   # change to your timezone; decides when tasks count as "missed"
+      - key: DATABASE_URL     # persistent storage: survives restarts and redeploys
+        fromDatabase:
+          name: daily-task-tracker-db
+          property: connectionString
+
+databases:
+  - name: daily-task-tracker-db
+    plan: free
+    databaseName: tasktracker
+    user: tasktracker
+    ipAllowList: []           # only reachable from Render services, not the public internet

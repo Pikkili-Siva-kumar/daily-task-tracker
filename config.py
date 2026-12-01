@@ -11,5 +11,5 @@ class Config:
     #   mysql+pymysql://user:pass@host/dbname
     SQLALCHEMY_DATABASE_URI = os.environ.get(
         "DATABASE_URL", "sqlite:///" + os.path.join(BASE_DIR, "tasks.db")
-    )
+    ).replace("postgres://", "postgresql://", 1)   # SQLAlchemy rejects the old 'postgres://' scheme
     SQLALCHEMY_TRACK_MODIFICATIONS = False
