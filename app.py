@@ -45,13 +45,23 @@ def seed():
     db.session.commit()
 
 
+def add_missing_columns():
+    """Tiny migration: databases created before the notes feature lack task_log.note.
+    shortcut: hand-written ALTER; switch to Flask-Migrate once schema changes get frequent."""
+    cols = {c["name"] for c in db.inspect(db.engine).get_columns("task_log")}
+    if "note" not in cols:
+        with db.engine.begin() as conn:
+            conn.execute(db.text("ALTER TABLE task_log ADD COLUMN note TEXT"))
+
+
 def create_app():
     app = Flask(__name__)
     app.config.from_object(Config)
     db.init_app(app)
     app.register_blueprint(bp)
     with app.app_context():
-        db.create_all()
+        db.create_all()      # creates missing tables (e.g. day_note), never alters existing ones
+        add_missing_columns()
         seed()
     return app
 

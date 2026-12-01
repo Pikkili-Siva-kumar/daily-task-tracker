@@ -20,6 +20,7 @@ async function postJSON(url, body) {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(body),
+    keepalive: true,   // lets a save finish even if the user navigates away
   });
   if (!res.ok) throw new Error(`Request failed: ${res.status}`);
   return res.json();
@@ -101,6 +102,40 @@ if (taskList) {
     }
   }
 }
+
+// ---------- Work notes & journal: autosave while typing ----------
+// Any <textarea data-autosave="URL" data-field="key"> saves itself 700 ms after
+// the user stops typing (and immediately on blur). data-date is sent if present.
+document.querySelectorAll('textarea[data-autosave]').forEach(box => {
+  const status = box.nextElementSibling;
+  let timer = null;
+  let saved = box.value;
+
+  async function save() {
+    clearTimeout(timer);
+    if (box.value === saved) return;            // nothing new to save
+    const value = box.value;
+    const body = { [box.dataset.field]: value };
+    if (box.dataset.date) body.date = box.dataset.date;
+    try {
+      await postJSON(box.dataset.autosave, body);
+      saved = value;
+      status.textContent = 'Saved ✓';
+      status.className = 'save-status ok';
+    } catch (err) {
+      status.textContent = 'Not saved – check connection';
+      status.className = 'save-status error';
+    }
+  }
+
+  box.addEventListener('input', () => {
+    status.textContent = 'Saving…';
+    status.className = 'save-status';
+    clearTimeout(timer);
+    timer = setTimeout(save, 700);
+  });
+  box.addEventListener('blur', save);
+});
 
 // ---------- Task form: dynamic steps + show/hide repeat fields ----------
 const stepsBox = document.getElementById('steps');

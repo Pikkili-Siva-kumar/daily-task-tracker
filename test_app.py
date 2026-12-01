@@ -41,6 +41,19 @@ with app.app_context():
     assert client.post(f"/api/step/{step.id}/toggle",
                        json={"date": log.date.isoformat(), "is_done": True}).json["ok"]
 
+    # work notes (per task per day) and day journal
+    assert client.post(f"/api/log/{log.id}/note", json={"note": " Solved Two Sum "}).json["ok"]
+    db.session.refresh(log)
+    assert log.note == "Solved Two Sum"
+    assert client.post(f"/api/log/{log.id}/note", json={"note": "x" * 10_001}).status_code == 400
+    assert client.post("/api/day-note", json={"date": "bad", "text": "hi"}).status_code == 400
+    for text in ("Good day", "Better day"):      # second save updates, not duplicates
+        assert client.post("/api/day-note", json={"date": today.isoformat(), "text": text}).json["ok"]
+    from models import DayNote
+    assert [n.text for n in DayNote.query.filter_by(date=today)] == ["Better day"]
+    page = client.get("/").data.decode()
+    assert "Better day" in page
+
     # create, edit (steps kept/added/removed), validate, delete
     form = {"title": "Read book", "category": "Personal", "priority": "Low",
             "start_time": "21:00", "end_time": "21:30", "repeat_type": "daily",

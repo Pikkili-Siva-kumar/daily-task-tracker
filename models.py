@@ -73,6 +73,16 @@ class TaskLog(db.Model):
     date = db.Column(db.Date, nullable=False, index=True)
     status = db.Column(db.String(20), nullable=False, default="pending")
     completed_at = db.Column(db.DateTime)
+    note = db.Column(db.Text)        # "what I did today" for this task on this date
+
+
+class DayNote(db.Model):
+    """Free-text journal for a whole day (one row per date)."""
+    __tablename__ = "day_note"
+
+    id = db.Column(db.Integer, primary_key=True)
+    date = db.Column(db.Date, nullable=False, unique=True)
+    text = db.Column(db.Text)
 
 
 class StepLog(db.Model):

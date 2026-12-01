@@ -22,6 +22,7 @@ Built with **Python Flask + SQLAlchemy + SQLite**, server-rendered Jinja2 templa
 - **Reports**: Chart.js line chart (last 7 days) and doughnut chart (completed tasks by category)
 - **Streak 🔥**: consecutive days with ≥ 80% completion
 - **Browser notifications** at each task's start time (while the page is open)
+- **Daily work log**: a "What did you do?" note on every task card, plus a whole-day journal at the top. Both autosave as you type and are stored per date, so past days keep their notes.
 - Dark mode toggle (saved in `localStorage`), mobile-responsive layout, Inter font
 
 ## Screenshots
@@ -60,7 +61,8 @@ task_tracker/
 
 ```
 tasks ──< task_steps ──< step_log      (step ticked on a date)
-  └────< task_log                       (task status on a date)
+  └────< task_log                       (task status + work note on a date)
+day_note                                (journal text, one row per date)
 ```
 
 - **tasks** is the *template* (what and when it repeats). **task_log** is one row per task per date with its status (`pending / in_progress / done / skipped / missed`).

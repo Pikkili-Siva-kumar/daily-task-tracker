@@ -15,6 +15,15 @@
   <div class="progress-bar"><div id="progress-fill" style="width: {{ pct }}%"></div></div>
 </section>
 
+<section class="journal card">
+  <label for="journal">📝 {{ "Today's" if d == today else d.strftime('%d %b') }} Journal</label>
+  <textarea id="journal" rows="3" maxlength="10000"
+            placeholder="How did the day go? What did you learn, what will you improve tomorrow?"
+            data-autosave="{{ url_for('main.api_day_note') }}" data-field="text"
+            data-date="{{ d.isoformat() }}">{{ journal }}</textarea>
+  <span class="save-status" aria-live="polite"></span>
+</section>
+
 {% if not pairs %}
   <p class="empty">No tasks for this day. <a href="{{ url_for('main.task_form', d=d.isoformat()) }}">Add one →</a></p>
 {% endif %}
@@ -48,6 +57,14 @@
     </ul>
     {% endif %}
     {% if task.notes %}<p class="notes">{{ task.notes }}</p>{% endif %}
+
+    <div class="work-note">
+      <textarea rows="2" maxlength="10000" aria-label="What I did for {{ task.title }}"
+                placeholder="What did you do? e.g. solved Two Sum, applied to 3 jobs…"
+                data-autosave="{{ url_for('main.api_task_note', log_id=log.id) }}"
+                data-field="note">{{ log.note or '' }}</textarea>
+      <span class="save-status" aria-live="polite"></span>
+    </div>
 
     <div class="task-actions">
       <button class="btn btn-sm btn-done" data-status="done">Done</button>

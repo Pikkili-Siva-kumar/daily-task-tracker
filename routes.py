@@ -4,7 +4,9 @@ from datetime import date, datetime, timedelta
 from flask import Blueprint, abort, flash, jsonify, redirect, render_template, request, url_for
 
 from models import (CATEGORIES, PRIORITIES, REPEAT_TYPES, WEEKDAYS,
-                    StepLog, Task, TaskLog, TaskStep, db)
+                    DayNote, StepLog, Task, TaskLog, TaskStep, db)
+
+MAX_NOTE = 10_000   # characters; guards the DB against huge pastes
 
 bp = Blueprint("main", __name__)
 
@@ -81,8 +83,10 @@ def dashboard():
     pairs = ensure_logs(d)
     done_steps = {s.step_id for s in StepLog.query.filter_by(date=d, is_done=True)}
     done = sum(1 for _, log in pairs if log.status == "done")
+    day_note = DayNote.query.filter_by(date=d).first()
     return render_template(
         "dashboard.html", d=d, today=today, pairs=pairs, done_steps=done_steps,
+        journal=day_note.text if day_note else "",
         done=done, total=len(pairs), pct=percent(done, len(pairs)),
         prev_day=d - timedelta(days=1), next_day=d + timedelta(days=1),
         streak=current_streak(today),
@@ -225,6 +229,42 @@ def api_set_status(log_id):
     db.session.commit()
     # ensure_logs (inside progress_json) may turn 'pending' back into 'missed'
     return jsonify(**progress_json(log.date), status=log.status)
+
+
+def note_from_request(field):
+    """Read a note from the JSON body. Returns (text, error_response)."""
+    text = (request.get_json(silent=True) or {}).get(field, "")
+    if not isinstance(text, str) or len(text) > MAX_NOTE:
+        return None, (jsonify(error=f"note must be text up to {MAX_NOTE} characters"), 400)
+    return text.strip() or None, None
+
+
+@bp.route("/api/log/<int:log_id>/note", methods=["POST"])
+def api_task_note(log_id):
+    """Save 'what I did today' for one task on one date (autosaved from the card)."""
+    log = db.get_or_404(TaskLog, log_id)
+    text, error = note_from_request("note")
+    if error:
+        return error
+    log.note = text
+    db.session.commit()
+    return jsonify(ok=True)
+
+
+@bp.route("/api/day-note", methods=["POST"])
+def api_day_note():
+    """Save the whole-day journal for a date (creates the row on first save)."""
+    d = parse_date((request.get_json(silent=True) or {}).get("date"))
+    if d is None:
+        return jsonify(error="invalid date"), 400
+    text, error = note_from_request("text")
+    if error:
+        return error
+    note = DayNote.query.filter_by(date=d).first() or DayNote(date=d)
+    note.text = text
+    db.session.add(note)
+    db.session.commit()
+    return jsonify(ok=True)
 
 
 @bp.route("/api/step/<int:step_id>/toggle", methods=["POST"])
