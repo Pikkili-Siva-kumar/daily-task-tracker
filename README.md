@@ -3,6 +3,9 @@
 A full-stack web app to plan your daily schedule and track whether each task actually got done.
 Built with **Python Flask + SQLAlchemy + SQLite**, server-rendered Jinja2 templates and vanilla JavaScript.
 
+🌐 **Live demo:** https://daily-task-tracker-1ail.onrender.com
+*(free hosting: the first load after a quiet spell can take ~50 s while the server wakes up)*
+
 ## Features
 
 **Phase 1**
