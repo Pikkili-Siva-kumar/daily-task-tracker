@@ -9,7 +9,8 @@ class Config:
     SECRET_KEY = os.environ.get("SECRET_KEY", "dev-secret-change-me")
     # Switch DB by setting DATABASE_URL, e.g.
     #   mysql+pymysql://user:pass@host/dbname
-    SQLALCHEMY_DATABASE_URI = os.environ.get(
-        "DATABASE_URL", "sqlite:///" + os.path.join(BASE_DIR, "tasks.db")
+    # `or` (not a .get default) so an empty DATABASE_URL also falls back to SQLite
+    SQLALCHEMY_DATABASE_URI = (
+        os.environ.get("DATABASE_URL") or "sqlite:///" + os.path.join(BASE_DIR, "tasks.db")
     ).replace("postgres://", "postgresql://", 1)   # SQLAlchemy rejects the old 'postgres://' scheme
     SQLALCHEMY_TRACK_MODIFICATIONS = False
