@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% block title %}Reports · Daily Task Tracker{% endblock %}
+{% block content %}
+<h1>Reports</h1>
+<div class="charts">
+  <div class="card">
+    <h2>Last 7 days – completion %</h2>
+    <canvas id="lineChart" aria-label="Completion percentage for the last 7 days" role="img"></canvas>
+  </div>
+  <div class="card">
+    <h2>Completed tasks by category</h2>
+    <canvas id="catChart" aria-label="Completed tasks per category" role="img"></canvas>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script>
+  // Data comes straight from Flask (routes.reports) via the tojson filter.
+  const css = getComputedStyle(document.documentElement);
+  const color = name => css.getPropertyValue(name).trim();
+  Chart.defaults.color = color('--muted');
+  Chart.defaults.font.family = 'Inter, system-ui, sans-serif';
+
+  new Chart(document.getElementById('lineChart'), {
+    type: 'line',
+    data: {
+      labels: {{ line_labels|tojson }},
+      datasets: [{
+        label: 'Completion %', data: {{ line_data|tojson }},
+        borderColor: color('--primary'), backgroundColor: color('--primary') + '33',
+        fill: true, tension: .35, pointRadius: 4,
+      }],
+    },
+    options: { scales: { y: { min: 0, max: 100, ticks: { callback: v => v + '%' } } },
+               plugins: { legend: { display: false } } },
+  });
+
+  new Chart(document.getElementById('catChart'), {
+    type: 'doughnut',
+    data: {
+      labels: {{ cat_labels|tojson }},
+      datasets: [{
+        data: {{ cat_data|tojson }},
+        backgroundColor: ['--learning', '--job', '--content', '--personal'].map(color),
+        borderWidth: 0,
+      }],
+    },
+    options: { cutout: '60%', plugins: { legend: { position: 'bottom' } } },
+  });
+</script>
+{% endblock %}

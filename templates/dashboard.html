@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="day-header">
+  <div class="day-nav">
+    <a class="btn" href="{{ url_for('main.dashboard', d=prev_day.isoformat()) }}" aria-label="Previous day">←</a>
+    <a class="btn {{ 'btn-primary' if d == today }}" href="{{ url_for('main.dashboard') }}">Today</a>
+    <a class="btn" href="{{ url_for('main.dashboard', d=next_day.isoformat()) }}" aria-label="Next day">→</a>
+  </div>
+  <h1>{{ d.strftime('%A, %d %B %Y') }}</h1>
+  {% if streak %}<div class="streak" title="Days in a row with ≥80% completion">🔥 {{ streak }}-day streak</div>{% endif %}
+</section>
+
+<section class="progress-card">
+  <div class="progress-label"><span id="progress-text">{{ done }}/{{ total }} done – {{ pct }}%</span></div>
+  <div class="progress-bar"><div id="progress-fill" style="width: {{ pct }}%"></div></div>
+</section>
+
+{% if not pairs %}
+  <p class="empty">No tasks for this day. <a href="{{ url_for('main.task_form', d=d.isoformat()) }}">Add one →</a></p>
+{% endif %}
+
+<section class="task-list" data-date="{{ d.isoformat() }}" data-is-today="{{ 'true' if d == today else 'false' }}">
+  {% for task, log in pairs %}
+  <article class="task-card priority-{{ task.priority|lower }} status-{{ log.status }}"
+           data-log-id="{{ log.id }}" data-title="{{ task.title }}"
+           data-start="{{ task.start_time.strftime('%H:%M') }}">
+    <div class="task-top">
+      <label class="task-check">
+        <input type="checkbox" class="task-done" {{ 'checked' if log.status == 'done' }}>
+        <span class="task-title">{{ task.title }}</span>
+      </label>
+      <span class="badge cat-{{ task.category|lower }}">{{ task.category }}</span>
+    </div>
+    <div class="task-meta">
+      <span>🕒 {{ task.start_time.strftime('%I:%M %p') }} – {{ task.end_time.strftime('%I:%M %p') }}</span>
+      <span class="priority-tag">{{ task.priority }}</span>
+      <span class="status-tag">{{ log.status.replace('_', ' ')|title }}</span>
+    </div>
+
+    {% if task.steps %}
+    <ul class="steps">
+      {% for step in task.steps %}
+      <li><label>
+        <input type="checkbox" class="step-check" data-step-id="{{ step.id }}" {{ 'checked' if step.id in done_steps }}>
+        <span>{{ step.step_text }}</span>
+      </label></li>
+      {% endfor %}
+    </ul>
+    {% endif %}
+    {% if task.notes %}<p class="notes">{{ task.notes }}</p>{% endif %}
+
+    <div class="task-actions">
+      <button class="btn btn-sm btn-done" data-status="done">Done</button>
+      <button class="btn btn-sm btn-skip" data-status="skipped">Skip</button>
+      <a class="btn btn-sm btn-ghost" href="{{ url_for('main.task_form', task_id=task.id, d=d.isoformat()) }}">Edit</a>
+      <form method="post" action="{{ url_for('main.task_delete', task_id=task.id, d=d.isoformat()) }}"
+            onsubmit="return confirm('Delete this task? It will disappear from every day.');">
+        <button class="btn btn-sm btn-ghost btn-danger">Delete</button>
+      </form>
+    </div>
+  </article>
+  {% endfor %}
+</section>
+
+{% if d == today and pairs %}
+<button id="notify-btn" class="btn btn-ghost notify-btn" type="button" hidden>🔔 Enable reminders</button>
+{% endif %}
+{% endblock %}

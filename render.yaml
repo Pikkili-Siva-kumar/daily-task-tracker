@@ -1,0 +1,13 @@
+# Render Blueprint: lets Render set up the web service from this file in one click.
+services:
+  - type: web
+    name: daily-task-tracker
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: gunicorn app:app
+    envVars:
+      - key: SECRET_KEY
+        generateValue: true
+      - key: TZ
+        value: Asia/Kolkata   # change to your timezone; decides when tasks count as "missed"
